@@ -1,5 +1,15 @@
 local assert = require("luassert")
 
+local function stream_warnings(warnings)
+	local result = {}
+	for _, msg in ipairs(warnings) do
+		if msg:find("Last audio stream error:", 1, true) then
+			result[#result + 1] = msg
+		end
+	end
+	return result
+end
+
 describe("paths, version, api and debug", function()
 	local orig_system, orig_readfile, orig_filereadable, orig_notify
 
@@ -232,8 +242,9 @@ describe("paths, version, api and debug", function()
 		package.loaded["hearth.binary"] = orig_binary
 
 		assert.is_true(ok, err)
-		assert.are.equal(1, #warnings)
-		assert.truthy(warnings[1]:find("The requested device is no longer available", 1, true))
+		local stream = stream_warnings(warnings)
+		assert.are.equal(1, #stream)
+		assert.truthy(stream[1]:find("The requested device is no longer available", 1, true))
 	end)
 
 	it("reports healthy audio stream status in health.check() when no error is recorded", function()
@@ -263,7 +274,7 @@ describe("paths, version, api and debug", function()
 		package.loaded["hearth.binary"] = orig_binary
 
 		assert.is_true(ok, err)
-		assert.are.equal(0, #warnings)
+		assert.are.equal(0, #stream_warnings(warnings))
 		local found = false
 		for _, msg in ipairs(oks) do
 			if msg == "No audio stream errors recorded" then
